@@ -39,7 +39,7 @@ export default [{
       "ecmaVersion": "latest",
       "sourceType": "module",
       "project": "./tsconfig.json",
-      "tsconfigRootDir": "./"
+      "tsconfigRootDir": _dirname
     },
     ecmaVersion: "latest",
     sourceType: "module",
