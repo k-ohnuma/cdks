@@ -1,4 +1,4 @@
-import { parseVirtualContestConfig } from "../../lib/virtual-contest/bootstrap/config";
+import { parseDiscordInteractionConfig, parseVirtualContestConfig } from "../../lib/virtual-contest/bootstrap/config";
 
 describe("parseVirtualContestConfig", () => {
   it("parses environment variables and applies defaults", () => {
@@ -34,5 +34,19 @@ describe("parseVirtualContestConfig", () => {
         PROBLEM_DIFFI_SET: "hai,unknown",
       }),
     ).toThrow();
+  });
+
+  it("parses Discord interaction configuration", () => {
+    expect(
+      parseDiscordInteractionConfig({
+        DISCORD_PUBLIC_KEY: "a".repeat(64),
+        DISCORD_ALLOWED_CHANNEL_IDS: "123, 456",
+        VIRTUAL_CONTEST_FUNCTION_NAME: "cdks-virtual-contest",
+      }),
+    ).toStrictEqual({
+      discordPublicKey: "a".repeat(64),
+      allowedChannelIds: ["123", "456"],
+      functionName: "cdks-virtual-contest",
+    });
   });
 });

@@ -1,4 +1,5 @@
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import { CfnOutput, Duration, Stack, StackProps } from "aws-cdk-lib";
+import { LambdaIntegration, RestApi } from "aws-cdk-lib/aws-apigateway";
 import { Runtime } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { Construct } from "constructs";
@@ -38,5 +39,29 @@ export class VirtualContestStack extends Stack {
     });
 
     rule.addTarget(new LambdaFunction(lambda));
+
+    const discordInteraction = new NodejsFunction(this, "discord-interaction", {
+      entry: path.join(__dirname, "../virtual-contest/bootstrap/discord-interaction-handler.ts"),
+      functionName: `${config.resourcePrefix}-${BASE_NAME}-discord-interaction`,
+      runtime: Runtime.NODEJS_22_X,
+      timeout: Duration.seconds(5),
+      environment: {
+        DISCORD_PUBLIC_KEY: "",
+        DISCORD_ALLOWED_CHANNEL_IDS: "",
+        VIRTUAL_CONTEST_FUNCTION_NAME: lambda.functionName,
+      },
+    });
+    lambda.grantInvoke(discordInteraction);
+
+    const discordApi = new RestApi(this, "discord-api", {
+      restApiName: `${config.resourcePrefix}-${BASE_NAME}-discord-${config.env}`,
+      deployOptions: { stageName: config.env },
+    });
+    const interactions = discordApi.root.addResource("discord").addResource("interactions");
+    interactions.addMethod("POST", new LambdaIntegration(discordInteraction, { allowTestInvoke: false }));
+
+    new CfnOutput(this, "discord-interactions-endpoint", {
+      value: `${discordApi.url}discord/interactions`,
+    });
   }
 }
